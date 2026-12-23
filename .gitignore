@@ -19,3 +19,4 @@ datasets/annotations/*.xlsx
 source_pdfs/
 notebooks/
 dataset/
+datasets/
