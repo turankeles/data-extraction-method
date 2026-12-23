@@ -1,0 +1,143 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Annotation review</title><style>
+:root{--ink:#1c2430;--mut:#667080;--line:#d5dae1;--bg:#eef0f3;--acc:#1f5fbf;--warn:#b25a00;--warnbg:#fff1dc;--ok:#1d7a46}
+*{box-sizing:border-box}body{margin:0;font:14px/1.35 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{position:sticky;top:0;z-index:9;background:#fff;border-bottom:1px solid var(--line);padding:8px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+select,button{font:inherit;padding:5px 9px;border:1px solid var(--line);background:#fff;border-radius:5px;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}button.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+#prog{color:var(--mut)}#msg{color:var(--ok)}#msg.err{color:#b3261e;font-weight:600}.sp{flex:1}
+main{padding:10px 14px 45vh}.sec{margin:14px 0 4px;color:var(--mut);font-size:13px}.sec b{color:var(--ink)}
+.row{background:#fff;border:1px solid var(--line);border-radius:6px;margin:0 0 8px;overflow:hidden}
+.row.act{outline:3px solid var(--acc)}.row.done{opacity:.5}.row.done.act{opacity:1}
+.row.uns{opacity:1;border-left:8px solid var(--warn)}.strip{position:relative;overflow:hidden;background:#fff;margin:4px 0}.strip img{position:absolute;left:0;width:100%}
+.band{position:absolute;left:0;right:0;background:rgba(255,214,70,.25);mix-blend-mode:multiply}
+.cells{position:relative;min-height:30px;background:#f4f7fc;border-top:1px solid var(--line)}
+.cells textarea{position:absolute;top:2px;height:26px;font:13px/18px Consolas,monospace;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #c3ccd8;border-radius:3px;padding:3px 4px;background:#fff;color:#0b3a86;min-width:0}
+.cells textarea[data-c=project_no]{font-size:12px;letter-spacing:-.3px;padding-left:3px;padding-right:1px}.cells textarea.n{text-align:right;padding-left:1px;padding-right:3px}.cells textarea.one{white-space:pre}textarea.w{background:var(--warnbg)!important;border-color:var(--warn)!important}textarea.s{border-color:#7fbf9b!important}textarea.e{font-weight:700;color:#8a1c7c!important}
+textarea:focus{outline:2px solid var(--acc)}
+.foot{display:flex;gap:8px;align-items:center;padding:4px 8px;font-size:13px;flex-wrap:wrap}.foot button{padding:2px 8px;font-size:13px}
+.why{color:var(--warn)}.why button{border-color:var(--warn);color:var(--warn)}.st{color:var(--mut)}
+.more[hidden]{display:none}.grp{display:flex;flex-wrap:wrap;gap:4px 16px;padding:5px 8px 0;font-size:13px;color:var(--mut)}.grp label{display:flex;gap:6px;align-items:center}.grp textarea{height:26px;font:13px/18px Consolas,monospace;padding:3px 4px;border:1px solid #c3ccd8;border-radius:3px;resize:none;overflow:hidden;overflow-wrap:anywhere;color:#0b3a86}.grp button{padding:2px 8px;font-size:13px;border-color:var(--acc);color:var(--acc)}.dit{display:flex;flex-wrap:wrap;gap:4px 18px;padding:5px 8px 0;font-size:13px;color:#4b3a8c}.dit label{display:flex;gap:6px;align-items:center}.dit textarea{width:330px;height:26px;font:14px/18px Consolas,monospace;padding:3px 4px;border:1px solid #b9aee0;border-radius:3px;resize:none;overflow:hidden;overflow-wrap:anywhere;color:#4b3a8c}.more{padding:6px 8px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px 12px;border-top:1px solid var(--line)}.more label{font-size:12px;color:var(--mut)}.more textarea{display:block;width:100%;height:26px;resize:none;overflow:hidden;overflow-wrap:anywhere;font:13px/18px Consolas,monospace;padding:3px;border:1px solid var(--line)}
+.miss{border:2px dashed var(--warn)}.empty{padding:40px;text-align:center;color:var(--mut)}kbd{border:1px solid var(--line);border-radius:3px;padding:0 5px;background:#f7f8fa;font-size:12px}
+</style></head><body>
+<header><button id="pv" title="Previous page">◀</button><select id="pg" aria-label="Page"></select><button id="nx" title="Next page">▶</button>
+<select id="fl" aria-label="Which rows to show"><option value="chk">Needs a look</option><option value="all">All rows on page</option><option value="spot">Spot check (random sample of matched rows)</option><option value="uns">Marked unsure</option></select>
+<button id="full">Full page</button><button id="acc" title="Marks every matched row on this page that you haven't decided yet as correct">Accept matched rows on page</button>
+<span id="prog"></span><span class="sp"></span><span id="msg" role="status"></span><button id="ex" class="p">Export to Excel</button></header>
+<main id="m"></main>
+<script>
+const NUM=['project_cost_foreign','project_cost_total','prior_expenditure_foreign','prior_expenditure_foreign_credit_1984_raw','prior_expenditure_foreign_own_resources_1984_raw','prior_expenditure_total','annual_foreign','annual_foreign_credit_1984_raw','annual_foreign_own_resources_1984_raw','annual_total','privatization_appropriation_1998_raw'];
+const TXT0=[['project_no',.13],['project_name',.37],['location',.15],['characteristics',.21],['start_end_year',.14]];
+const txt=()=>P.y===1963?[TXT0[0],TXT0[1],TXT0[2],['owner_raw',.13],TXT0[3],TXT0[4]]:TXT0;
+const MORE=['row_type','sector_raw','owner_raw','source_remarks','parent_ref','printed_page','financial_unit','row_id'];
+const LAB={project_cost_foreign:'Project cost, foreign',project_cost_total:'Project cost, total',prior_expenditure_foreign:'Prior spending, foreign',prior_expenditure_total:'Prior spending, total',annual_foreign:'Annual, foreign',annual_total:'Annual, total',project_no:'Project no.',project_name:'Name',location:'Location',owner_raw:'Institution',sector_raw:'Sector',printed_page:'Printed page',source_remarks:'Uygulama Programı / remarks',characteristics:'Characteristics',start_end_year:'Start–end',prior_expenditure_foreign_credit_1984_raw:'Prior, foreign credit',prior_expenditure_foreign_own_resources_1984_raw:'Prior, own resources',annual_foreign_credit_1984_raw:'Annual, foreign credit',annual_foreign_own_resources_1984_raw:'Annual, own resources',privatization_appropriation_1998_raw:'Privatization appropriation'};
+const lab=c=>LAB[c]||c.replace(/_/g,' ');
+let IX,RV,P,act=null,undo=[];const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const done=k=>RV[k]&&RV[k].s!=='todo';
+function isDone(r){return RV[r.k]?RV[r.k].s!=='todo':r.rev}
+function want(r,f){return f==='all'?1:f==='uns'?RV[r.k]&&RV[r.k].s==='unsure':f==='spot'?r.spot:r.st!=='ok'}
+function say(t,e){$('msg').textContent=t;$('msg').className=e?'err':''}
+async function post(u,b){try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error);return j}catch(e){say(e.message==='Failed to fetch'?'Not saved: the review window (review.py) is closed. Start it again.':(u==='/export'?'Export failed (your reviews are safe): ':'Not saved: ')+e.message,1);return null}}
+async function save(rec){const j=await post('/save',rec);if(!j)return false;RV[rec.k]=rec;say('Saved');prog();return true}
+function prog(){const f=$('fl').value;let n=0,d=0,sp=0,sc=0;for(const p of IX.pages){for(const r of p.rows){if(want(r,f==='uns'?'chk':f)){n++;if(isDone(r))d++}if(r.spot&&RV[r.k]&&isDone(r)){sp++;if(RV[r.k].s==='edit'||RV[r.k].s==='drop')sc++}}}
+ $('prog').textContent=d.toLocaleString()+' of '+n.toLocaleString()+' done'+(f==='spot'?` · ${sc} of ${sp} spot-checked rows needed a correction`:'');
+ if(f==='uns'){let u=0;for(const p of IX.pages)for(const r of p.rows)if(want(r,f))u++;$('prog').textContent=u+(u===1?' row':' rows')+' marked unsure'}
+ for(const o of $('pg').options){const p=IX.pages[o.value];const l=p.rows.filter(r=>want(r,f)&&(f==='uns'||!isDone(r))).length+(f==='chk'||f==='all'?p.miss.filter((x,i)=>!done('miss:'+p.id+':'+i)).length:0);o.textContent=`${p.y}, PDF page ${p.p} — ${l?l+(f==='uns'?' unsure':' left'):f==='uns'?'none unsure':'done'}`;o.dataset.l=l}}
+const DIT=['project_no','project_name','location','owner_raw','characteristics','start_end_year'],full=c=>c.replace('_raw','')+'_full',isM=t=>/^[»″〃]+$/.test(t);
+const hasM=v=>String(v??'').trim().split(/\s+/).some(isM);
+function means(c,v,prev){v=String(v??'').trim();const t=v.split(/\s+/);if(!t.some(isM))return v;if(!prev)return'';if(t.every(isM))return prev;
+ if(c==='start_end_year'){const a=v.split(/\s*[–-]\s*/),b=prev.split(/\s*[–-]\s*/);return a.length===2&&b.length===2?a.map((x,i)=>isM(x)?b[i]:x).join(' – '):''}
+ let k=0;while(isM(t[k]))k++;
+ if(c==='characteristics'){let j=t.length;while(isM(t[j-1]))j--;const lead=t.slice(0,j).join(' '),unit=prev.replace(/^[\d\s.,xX–-]+/,'');return/^[\d\s.,xX–-]*\d$/.test(lead)&&unit?lead+' '+unit:''}
+ if(c==='project_name'&&k&&!t.slice(k).some(isM)){const b=prev.split(/\s+/);return b.length>=k?b.slice(0,k).concat(t.slice(k)).join(' '):''}
+ return''}
+// what every ditto mark on the page stands for, reading downward; [value, worked out by the tool]
+function resolve(){const out={};if(P.y>1985)return out;for(const c of DIT){let prev='';for(const r of P.rows){if(RV[r.k]&&RV[r.k].s==='drop')continue;const v=vals(r);const auto=means(c,v[c],prev),f=v[full(c)];const got=hasM(v[c])&&f!=null?String(f):auto;if(hasM(v[c]))(out[r.k]=out[r.k]||{})[c]=[got,auto];
+ if(got&&!/^\[/.test(got)&&!['subtotal','total','heading'].includes(v.row_type))prev=got}}return out}
+let DM={};
+// amounts are shown with the thousands separator printed on this page; the digits never change
+function group(v){const q=P.sep;v=String(v);return q?v.replace(/(?<![\d.,]|\d )\d{4,}/g,m=>m.replace(/\B(?=(\d{3})+$)/g,q)):v}
+const bare=v=>String(v).replace(/(?<=\d)[ .\u00a0](?=\d{3}(?!\d))/g,'');
+const show=(c,v)=>NUM.includes(c)?group(v??''):String(v??'');
+const disp=(r,c)=>show(c,orig(r,c));
+// what to save for a box: null if it still holds the Excel value
+function keep(r,c,v){if(!NUM.includes(c))return v===orig(r,c)?null:v;if(v===disp(r,c)||/\d/.test(v)&&bare(v)===bare(orig(r,c)))return null;
+ const plain=P.sep&&P.rows.some(z=>NUM.some(n=>/\d{4}/.test(String(z.d[n]??''))));return plain?bare(v):v}
+const orig=(r,c)=>String(r.d[c]??'').replace(/\r\n?/g,'\n');
+// boxes grow downward so the whole text shows
+function fit(rows){const T=[],Z=[];for(const R of rows)for(const t of R.querySelectorAll('.cells textarea.n'))Z.push([t,t.clientWidth-5]);
+ // an amount never breaks over two lines: use a smaller font when the column is narrow
+ for(const[t,w]of Z){const n=t.value.length,one=n>0&&w/(n*.605)>=8.5&&!t.value.includes('\n');t.classList.toggle('one',one);t.style.fontSize=one?Math.max(8.5,Math.min(13,w/(n*.605)))+'px':''}
+ for(const R of rows)for(const t of R.querySelectorAll('textarea')){t.style.height='0';T.push(t)}const h=T.map(t=>t.scrollHeight+2);T.forEach((t,i)=>t.style.height=Math.max(26,h[i])+'px');for(const R of rows){const C=R.querySelector('.cells');if(C)C.style.height=Math.max(...[...C.children].map(t=>parseFloat(t.style.height)))+4+'px'}}
+addEventListener('resize',()=>fit(document.querySelectorAll('.row')));
+function vals(r){return Object.assign({},r.d,(RV[r.k]||{}).c||{})}
+function xs(){const x={},cx=P.cx;const used=c=>P.rows.some(r=>!/^\s*$|not separately|not applicable/.test(String(vals(r)[c]??'')));const ext=NUM.filter(c=>/raw$/.test(c)).some(used);const present=NUM.filter(c=>used(c)||(!/raw$/.test(c)&&!(ext&&/_foreign$/.test(c)&&c!=='project_cost_foreign')));
+ let pos=present.map(c=>cx[c]??null);const known=pos.filter(v=>v!=null);let first=known.length?Math.min(...known):.62;
+ for(let i=0;i<pos.length;i++)if(pos[i]==null){let a=i-1,b=i+1;while(b<pos.length&&pos[b]==null)b++;const l=a>=0?pos[a]:Math.max(.45,first-.07*(b)),h=b<pos.length?pos[b]:Math.min(.985,l+.065*(pos.length-i+1));pos[i]=l+(h-l)/(b-a)}
+ for(let i=1;i<pos.length;i++)if(pos[i]<pos[i-1]+.025)pos[i]=pos[i-1]+.025;
+ const over=Math.max(0,pos[pos.length-1]-.995);pos=pos.map(v=>v-over);
+ present.forEach((c,i)=>{const lo=i?pos[i-1]+.004:Math.max(pos[0]-.075,.3);x[c]=[Math.max(lo,pos[i]-.085),pos[i]+.004]});return[present,x]}
+function strip(y0,y1,b0,b1,ln){const s=el('div','strip');s.style.aspectRatio=`${P.w} / ${y1-y0}`;const i=el('img');i.src='pages/'+P.id+'.jpg';i.alt='';i.style.top=(-y0/(y1-y0)*100)+'%';if(ln){i.style.transformOrigin='50% '+ln[0]/P.h*100+'%';i.style.transform='skewY('+(-Math.atan(ln[1]))+'rad)'}const b=el('div','band');b.style.top=(b0-y0)/(y1-y0)*100+'%';b.style.height=(b1-b0)/(y1-y0)*100+'%';s.append(i,b);return s}
+function fmt(c,v){return group(String(v))}
+function card(r){const v=vals(r),R=el('section','row'+(isDone(r)?' done':'')+(RV[r.k]&&RV[r.k].s==='unsure'?' uns':''));R.dataset.k=r.k;R.tabIndex=-1;
+ const near=d=>{for(let j=r.i+d;j>=0&&j<P.rows.length;j+=d)if(P.rows[j].ln)return P.rows[j].ln[0];return null},H=P.H||22;
+ if(r.ln){const c=r.ln[0],pc=near(-1),nc=near(1);
+  let y0=c-95,y1=c+60;if(pc!=null&&pc<c)y0=Math.max(y0,Math.min(pc+.75*H,(pc+c)/2));if(nc!=null&&nc>c)y1=Math.min(y1,Math.max(nc-.75*H,(nc+c)/2));
+  R.append(strip(Math.max(0,Math.min(y0,c-.6*H)),Math.min(P.h,Math.max(y1,c+.6*H)),c-.62*H,c+.62*H,r.ln))}
+ else if(r.bb){const c=(r.bb[1]+r.bb[3])/2;R.append(strip(Math.max(0,c-3.2*H),Math.min(P.h,c+3.2*H),c-.7*H,c+.7*H,[c,P.pb||0]))}
+ else{let q=null;for(let j=r.i-1;j>=0&&!q;j--)q=P.rows[j].bb;const y=q?q[1]:0;R.append(strip(y,Math.min(P.h,y+190),0,0))}
+ const C=el('div','cells'),fl={};for(const f of r.f)if(f[1])(fl[f[1]]=fl[f[1]]||[]).push(f);const [pres,x]=xs();
+ const mk=(c,l,w,n)=>{const i=el('textarea',n?'n':'');i.rows=1;i.spellcheck=false;i.value=show(c,v[c]);i.dataset.c=c;i.title=lab(c);i.setAttribute('aria-label',lab(c));i.style.left=l*100+'%';i.style.width=w*100+'%';if(fl[c]||(r.nn||[]).includes(c))i.classList.add('w');else if(n&&/\d/.test(i.value))i.classList.add('s');if(keep(r,c,i.value)!==null)i.classList.add('e');i.oninput=()=>{i.classList.toggle('e',keep(r,c,i.value)!==null);fit([R])};C.append(i)};
+ const TXT=txt(),N=TXT.length,T=Object.assign({},P.tx),ye=T.year_end,n0=pres[0];if(ye&&ye<x[n0][1]-.02)x[n0][0]=Math.min(x[n0][1]-.028,Math.max(ye+.006,(T.start_end_year||0)+.066,x[n0][1]-.085));
+ {const px=$('m').clientWidth-30,cw=.605*11;for(let i=pres.length-1;i>=0;i--){const c=pres[i];let n=0;for(const q of P.rows){const t=show(c,vals(q)[c]);if(/\d/.test(t)&&t.length<=13)n=Math.max(n,t.length)}
+  const need=(n*cw+8)/px,b=x[c];if(b[1]-b[0]<need){b[0]=b[1]-need;if(i&&x[pres[i-1]][1]>b[0]-.001)x[pres[i-1]][1]=b[0]-.001}}}
+ const end=x[n0][0]-.003,L0=[];if(N===6&&T.location&&T.characteristics&&T.owner_raw==null)T.owner_raw=T.location+.55*(T.characteristics-T.location);for(const[c,w]of TXT){L0.push(T[c]!=null?T[c]-.005:null)}
+ {let last=0;for(let i=0;i<N;i++)if(L0[i]!=null){if(L0[i]<last-.001||L0[i]>end-.03)L0[i]=null;else last=L0[i]+.03}}
+ if(L0[0]==null)L0[0]=.002;L0[0]=Math.max(.002,L0[0]);if(L0[1]!=null&&L0[1]-L0[0]<.055)L0[0]=Math.max(.002,L0[1]-.06);if(L0[1]!=null)L0[0]=Math.max(.002,Math.min(L0[0],L0[1]-.08));
+ for(let i=1;i<N;i++)if(L0[i]==null){let b=i+1;while(b<N&&L0[b]==null)b++;const h=b<N?L0[b]:end;let t=0;for(let j=i-1;j<b;j++)t+=TXT[j][1];L0[i]=L0[i-1]+(h-L0[i-1])*TXT[i-1][1]/t}
+ TXT.forEach(([c],i)=>mk(c,L0[i],(i<N-1?L0[i+1]:end)-L0[i]-.002,0));for(const c of pres)mk(c,x[c][0],x[c][1]-x[c][0],1);if(P.y>=1965&&P.y<=1969){const e=x[pres[pres.length-1]][1]+.004;if(e<.94)mk('source_remarks',e,Math.min(.13,.998-e),0)}R.append(C);
+ {const G=el('div','grp');for(const[c,wd]of[['sector_raw',330],['owner_raw',430],['printed_page',62]]){if(C.querySelector('[data-c='+c+']'))continue;const L=el('label','',lab(c)),i=el('textarea');i.rows=1;i.spellcheck=false;i.dataset.c=c;i.style.width=wd+'px';i.value=v[c]??'';if(orig(r,c)!==i.value)i.classList.add('e');
+  const ap=el('button');ap.type='button';const upd=()=>{const n=i.value!==orig(r,c)?run(r,c,i.value).length:0;ap.hidden=!n;ap.textContent='Apply to '+n+' more row'+(n===1?'':'s')};
+  i.oninput=()=>{i.classList.toggle('e',i.value!==orig(r,c));upd();fit([R])};ap.onclick=e=>{e.stopPropagation();applyAll(R,r,c,i.value)};upd();L.append(i,ap);G.append(L)}R.append(G)}
+ {const D=DM[r.k];if(D){const Z=el('div','dit');for(const c of DIT)if(D[c]){const L=el('label','','» '+lab(c)+' means '),i=el('textarea');i.rows=1;i.spellcheck=false;i.dataset.c=full(c);i.value=i._init=D[c][0];i.placeholder='nothing above it on this page: type it if you know it';if(!D[c][0])i.className='w';i.oninput=()=>fit([R]);L.append(i);Z.append(L)}R.append(Z)}}
+ const F=el('div','foot');const b=(t,fn,h)=>{const q=el('button','',t);if(h)q.title=h;q.onclick=e=>{e.stopPropagation();fn()};F.append(q);return q};
+ b('Correct ⏎',()=>commit(R,'ok'));b('Unsure',()=>commit(R,'unsure'));if(!r.nw)b('Not on page',()=>commit(R,'drop'));if(isDone(r))b('Reopen',()=>commit(R,'todo'));b('More fields',()=>{let q=R.querySelector('.more');if(q){for(const i of q.querySelectorAll('textarea'))if(i.value!==show(i.dataset.c,vals(r)[i.dataset.c]).replace(/\r\n?/g,'\n')){q.hidden=!q.hidden;fit([R]);return}q.remove();return}q=el('div','more');for(const c of MORE.filter(c=>!R.querySelector('[data-c='+c+']')).concat(NUM.filter(c=>!pres.includes(c)))){const L=el('label','',lab(c)),i=el('textarea');i.rows=1;i.spellcheck=false;i.value=show(c,v[c]);i.dataset.c=c;i.oninput=()=>fit([R]);L.append(i);q.append(L)}R.append(q);fit([R])});
+ const s=RV[r.k];F.append(el('span','st',(r.nw?'New row: filled in by the second reading, check every box':'Row '+(v.row_id??''))+' · '+(v.row_type??'')+(s&&s.s!=='todo'?' · '+{ok:'correct',edit:'corrected',unsure:'unsure',drop:'not on page'}[s.s]:r.rev&&!s?' · reviewed in Excel':'')));
+ for(const f of r.f){const w=el('span','why');if(f[0]==='ocr'||f[0]==='no'||(f[0]==='extra'&&f[1])){const sg=f[0]==='no'?f[2].toUpperCase():fmt(f[1],f[2]);w.append(lab(f[1])+': second reading says '+sg+' ');if(f[0]!=='no'){const u=el('button','','use');u.onclick=e=>{e.stopPropagation();const i=C.querySelector(`[data-c="${f[1]}"]`);if(i){i.value=sg;i.oninput();i.focus()}};w.append(u)}}
+  else if(f[0]==='sum')w.append(lab(f[1])+': rows add up to '+fmt(f[1],f[2])+', not this total');else if(f[0]==='sumpart')w.append(lab(f[1])+': the group total does not add up');else if(f[0]==='col')w.append(lab(f[1])+': may belong under "'+lab(f[2])+'"');else if(f[0]==='unclear')w.append(lab(f[1])+': AI marked it unclear');else if(f[0]==='lost')w.append('Could not find this row on the page; the strip is approximate');else w.append((f[1]?lab(f[1])+': ':'')+f[2]);F.append(w)}
+ if((r.nn||[]).some(c=>!fl[c]))F.append(el('span','why','Could not confirm: '+r.nn.filter(c=>!fl[c]).map(lab).join(', ')));
+ R.append(F);R.addEventListener('focusin',()=>setAct(R,0));R.onclick=()=>setAct(R,0);return R}
+function collect(R,r){const c=Object.assign({},(RV[r.k]||{}).c||{});for(const i of R.querySelectorAll('textarea[data-c]')){const q=i.dataset.c;if(q.endsWith('_full')){if(i.value!==i._init){if(i.value.trim())c[q]=i.value;else delete c[q]}continue}const o=keep(r,i.dataset.c,i.value);if(o!==null)c[i.dataset.c]=o;else delete c[i.dataset.c]}return c}
+// neighbouring rows that carry the same old value
+function run(r,c,nv){const o=orig(r,c),a=P.rows.indexOf(r),out=[];for(const d of[-1,1])for(let j=a+d;P.rows[j];j+=d){const q=String(vals(P.rows[j])[c]??'');if(q===o)out.push(P.rows[j]);else if(q!==nv)break}return out}
+async function applyAll(R,r,c,nv){const L=[r,...run(r,c,nv)],o=orig(r,c);let n=0;for(const q of L){const Q=q===r?R:[...document.querySelectorAll('.row')].find(z=>z.dataset.k===q.k),e=RV[q.k];const cc=Object.assign({},(e||{}).c||{});cc[c]=nv;if(orig(q,c)===nv)delete cc[c];
+  const st=e?(e.s==='ok'?'edit':e.s):q.rev?'edit':'todo';const rec={k:q.k,s:st,c:cc};if(q.nw)Object.assign(rec,{new:1,page:P.id,after:q.after});if(!await save(rec))return;n++;
+  const t=Q&&Q.querySelector('[data-c='+c+']');if(t){t.value=nv;t.oninput()}}
+ heads();fit(document.querySelectorAll('.row'));for(const t of document.querySelectorAll('.grp textarea'))t.oninput();say(lab(c)+' changed in '+n+' rows')}
+function heads(){for(const h of document.querySelectorAll('.sec'))h.remove();let last='';for(const z of document.querySelectorAll('.row[data-k]')){const v=vals(P.rows.find(q=>q.k===z.dataset.k)),h=[v.sector_raw,v.owner_raw].filter(Boolean).join(' › ');if(h&&h!==last){const e=el('div','sec');e.append(el('b','',v.sector_raw||''),' › '+(v.owner_raw||''));z.before(e);last=h}}}
+async function commit(R,s,stay){const r=P.rows.find(z=>z.k===R.dataset.k),c=collect(R,r);for(const q of DIT)if(!hasM(q in c?c[q]:r.d[q]))delete c[full(q)];if(s==='ok'&&Object.keys(c).some(q=>!q.endsWith('_full')))s='edit';const rec={k:r.k,s,c};if(r.nw)Object.assign(rec,{new:1,page:P.id,after:r.after});if(!await save(rec))return;
+ DM=resolve();const n=card(r);R.replaceWith(n);for(const z of document.querySelectorAll('.row[data-k]')){const D=DM[z.dataset.k];if(D&&z!==n)for(const c of DIT){const t=z.querySelector('.dit [data-c='+full(c)+']');if(t&&D[c]&&t.value===t._init){t.value=t._init=D[c][0];t.className=D[c][0]?'':'w'}}}fit(document.querySelectorAll('.row'));if(s==='todo'||stay)return setAct(n,1);let q=n.nextElementSibling;while(q&&(!q.classList.contains('row')||!pend(q)))q=q.nextElementSibling;
+ if(q)setAct(q,1);else{setAct(n,0);if(![...document.querySelectorAll('.row')].some(pend)){say('Page finished');step(1,1)}}}
+const pend=z=>$('fl').value==='uns'?z.classList.contains('uns'):!z.classList.contains('done');
+function setAct(R,sc){if(act)act.classList.remove('act');act=R;if(R){R.classList.add('act');if(sc){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();R.scrollIntoView({block:'center'})}}}
+async function load(i,jump){const g=IX.pages[i];$('pg').value=i;P=await(await fetch('data/'+g.id+'.json?v=5',{cache:'no-cache'})).json();
+ for(const a of Object.values(RV))if(a.new&&a.page===P.id&&a.s!=='drop'){const j=P.rows.findIndex(r=>r.k===a.after);P.rows.splice(j+1,0,mkNew(a))}
+ P.rows.forEach((r,j)=>r.i=j);draw();try{localStorage.setItem('pg',i)}catch(e){}}
+function mkNew(a){return{k:a.k,nw:1,after:a.after,st:'added',f:[],nn:[],bb:(P.miss.find((m,i)=>a.k.endsWith(':miss'+i))||null),d:{}}}
+function draw(){DM=resolve();const f=$('fl').value,m=$('m');m.textContent='';let last='';const mi=(f==='chk'||f==='all')?P.miss.map((x,i)=>({x,i})).filter(o=>!done('miss:'+P.id+':'+o.i)):[];
+ const putMiss=o=>{const S=el('section','row miss');{const c=(o.x[1]+o.x[3])/2,H=P.H||22;S.append(strip(Math.max(0,c-3.2*H),Math.min(P.h,c+3.2*H),c-.7*H,c+.7*H,[c,P.pb||0]))}const F=el('div','foot');F.append(el('span','why','Is this line missing from your Excel file? If a row above or below already covers it, press Nothing missing.'));const a=el('button','','Add as new row'),g=el('button','','Nothing missing');
+  a.onclick=async()=>{let af=P.rows[0].k;for(const r of P.rows)if(r.bb&&r.bb[1]<o.x[1])af=r.k;const k='ADDED:'+P.id+':miss'+o.i;const up=vals(P.rows.find(r=>r.k===af)),c0=Object.assign({row_type:'project'},o.x[5]||{});for(const q of['sector_raw','owner_raw','printed_page','financial_unit'])if(up[q]!=null)c0[q]=String(up[q]);const rec={k,s:'todo',c:c0,new:1,page:P.id,after:af};if(await save(rec)&&await save({k:'miss:'+P.id+':'+o.i,s:'ok',c:{}})){const j=P.rows.findIndex(r=>r.k===af);P.rows.splice(j+1,0,mkNew(rec));P.rows.forEach((r,j)=>r.i=j);draw();const q=[...document.querySelectorAll('.row')].find(z=>z.dataset.k===k);if(q)setAct(q,1)}};
+  g.onclick=async()=>{if(await save({k:'miss:'+P.id+':'+o.i,s:'ok',c:{}}))S.remove()};F.append(a,g);S.append(F);m.append(S)};
+ for(const r of P.rows){while(mi.length&&r.bb&&mi[0].x[1]<r.bb[1])putMiss(mi.shift());if(!r.nw&&!want(r,f))continue;m.append(card(r))}
+ mi.forEach(putMiss);heads();fit(m.querySelectorAll('.row'));if(!m.querySelector('.row'))m.append(el('div','empty','Nothing to show on this page with this filter. Use ▶ for the next one.'));
+ scrollTo(0,0);const q=[...m.querySelectorAll('.row[data-k]')].find(pend);act=null;if(q)setAct(q,0);prog()}
+function step(d,skip){let i=+$('pg').value+d;const o=$('pg').options;if(skip)while(i>=0&&i<o.length&&o[i].dataset.l==='0')i+=d;if(i>=0&&i<o.length)load(i);else say('No more pages in this direction')}
+$('pv').onclick=()=>step(-1,$('fl').value==='uns');$('nx').onclick=()=>step(1,$('fl').value==='uns');$('pg').onchange=e=>load(+e.target.value);$('fl').onchange=()=>{draw();$('fl').blur();if($('fl').value==='uns'){const o=$('pg').options;if(o[$('pg').value].dataset.l==='0'){const j=[...o].findIndex(z=>z.dataset.l!=='0');if(j>=0)load(j);else say('No rows are marked unsure')}}};
+$('full').onclick=()=>open('pages/'+P.id+'.jpg','_blank');
+$('acc').onclick=async()=>{const l=P.rows.filter(r=>r.st==='ok'&&!isDone(r));if($('fl').value!=='all'){$('fl').value='all';draw();return say('Look over the page first, then press it again')}for(const r of l){const R=[...document.querySelectorAll('.row')].find(z=>z.dataset.k===r.k),c=R?collect(R,r):{};if(!await save({k:r.k,s:Object.keys(c).some(q=>!q.endsWith('_full'))?'edit':'ok',c,bulk:1}))return}draw();say(l.length+' rows accepted')};
+$('ex').onclick=async()=>{say('Exporting…');const j=await post('/export',{});if(j)say(j.rows.toLocaleString()+' rows written to merged_annotation_reviewed.xlsx')};
+document.addEventListener('keydown',e=>{const inp=e.target.tagName==='TEXTAREA';if(inp&&e.key==='Enter'&&e.shiftKey)return;if(inp&&/^Arrow/.test(e.key)&&e.target.offsetHeight>34)return;if(e.target.tagName==='SELECT'||e.target.tagName==='BUTTON')return;
+ if(e.key==='Enter'&&act&&act.dataset.k){e.preventDefault();commit(act,'ok')}else if(e.key==='Escape'&&inp)e.target.blur();
+ else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const L=[...document.querySelectorAll('.row[data-k]')],i=L.indexOf(act)+(e.key==='ArrowDown'?1:-1);if(L[i])setAct(L[i],1)}
+ else if(!inp&&act&&act.dataset.k&&e.key.toLowerCase()==='u'&&!e.ctrlKey&&!e.metaKey)commit(act,'unsure');else if(!inp&&e.key==='PageDown'&&e.ctrlKey)step(1)});
+(async()=>{IX=await(await fetch('data/index.json?v=4',{cache:'no-cache'})).json();RV=await(await fetch('/reviews')).json();IX.pages.forEach((p,i)=>{const o=el('option');o.value=i;$('pg').append(o)});prog();let s=0;try{s=+localStorage.getItem('pg')||0}catch(e){}if(!IX.pages[s])s=0;const o=$('pg').options;if(o[s].dataset.l==='0'){let j=0;while(j<o.length&&o[j].dataset.l==='0')j++;s=j<o.length?j:s}load(s)})();
+</script></body></html>

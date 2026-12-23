@@ -1,0 +1,21 @@
+# Excel lock files and Python cache
+~$*
+.env
+.venv
+venv/
+__pycache__/
+
+# Page images, page files and OCR output (made by review_tool/build)
+datasets/annotations/review_cache/
+
+# Private: contain API keys, laptop paths or author names. Clean them before adding
+reconstruction/
+inventory/
+*.zip
+datasets/annotations/*.xlsx
+!datasets/annotations/merged_annotation_reviewed.xlsx
+
+# Source PDFs
+source_pdfs/
+notebooks/
+dataset/
