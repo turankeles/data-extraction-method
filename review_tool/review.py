@@ -1,12 +1,14 @@
 """Annotation review tool. Double-click start_review.bat, or run: python review.py
-Every decision is saved at once to reviews.jsonl. Your original Excel file is never changed."""
+Every decision is saved at once to datasets/annotations/reviews.jsonl. Your original Excel file is never changed."""
 import json, os, re, sys, webbrowser, threading, datetime, zipfile
 from xml.sax.saxutils import escape
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LOG = os.path.join(HERE, "reviews.jsonl")
-OUT = os.path.join(os.path.dirname(HERE), "merged_annotation_reviewed.xlsx")
+ANNOTATIONS = os.path.join(os.path.dirname(HERE), "datasets", "annotations")
+CACHE = os.path.join(ANNOTATIONS, "review_cache")     # page files and images, made by build/
+LOG = os.path.join(ANNOTATIONS, "reviews.jsonl")
+OUT = os.path.join(ANNOTATIONS, "merged_annotation_reviewed.xlsx")
 PORT = 8766
 LOCK = threading.Lock()
 
@@ -121,14 +123,14 @@ def add_full(rows, year):
 
 def export():
     state = read_reviews()
-    with open(os.path.join(HERE, "data", "index.json"), encoding="utf-8") as f:
+    with open(os.path.join(CACHE, "data", "index.json"), encoding="utf-8") as f:
         index = json.load(f)
     cols = index["columns"]
     extra = [full_name(c) for c in DITTO]
     table = [cols + extra + ["review_status", "auto_check"]]
     n = 0
     for pg in index["pages"]:
-        with open(os.path.join(HERE, "data", pg["id"] + ".json"), encoding="utf-8") as f:
+        with open(os.path.join(CACHE, "data", pg["id"] + ".json"), encoding="utf-8") as f:
             page = json.load(f)
         added = [r for r in state.values() if r.get("page") == pg["id"] and r.get("new")]
         rows = []
@@ -157,6 +159,10 @@ def export():
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=HERE, **k)
+
+    def translate_path(self, path):
+        self.directory = CACHE if path.startswith(("/data/", "/pages/")) else HERE
+        return super().translate_path(path)
 
     def log_message(self, *a):
         pass
