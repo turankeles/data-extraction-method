@@ -39,7 +39,7 @@ PATTERNS = {
     'metadata': r'\b(?:sekt[oö]r|proje\s+sahibi|sector\w*|project_owner\w*|subject_tess)\b',
     'integration': r'\b(?:merge|concat|join|groupby|drop_duplicates|df_all)\b',
     'validation': r'\b(?:accuracy_score|f1_score|precision_score|recall_score|confusion_matrix|gold_standard|validation|validate\w*)\b',
-    'custom_package': r'\bturanpackages\b',
+    'custom_package': r'\b\w+packages\b',
 }
 PATTERNS = {k: re.compile(v, re.I) for k, v in PATTERNS.items()}
 MODEL = re.compile(r'\b(?:gemini-\d[\w.\-]*|gpt-\d[\w.\-]*|claude-[\w.\-]+|o[134](?:-mini|-preview)?(?:-\d{4}-\d{2}-\d{2})?)\b', re.I)
